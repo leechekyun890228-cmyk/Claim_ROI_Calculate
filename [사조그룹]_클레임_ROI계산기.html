@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>클레임 비용 계산기</title>
+<style>
+  :root{
+    --navy:#1F3864;
+    --navy-dark:#152848;
+    --accent:#C0392B;
+    --gray-bg:#F4F6F9;
+    --line:#E1E5EB;
+    --text:#26313F;
+    --muted:#7A8494;
+    --input-blue:#0B4FA3;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:"Pretendard","Malgun Gothic","Apple SD Gothic Neo",Arial,sans-serif;
+    background:var(--gray-bg);
+    color:var(--text);
+    padding:32px 16px;
+  }
+  .wrap{max-width:920px;margin:0 auto;}
+  .header{
+    display:flex;align-items:center;gap:14px;margin-bottom:6px;
+  }
+  .header .bar{width:6px;height:34px;background:var(--navy);border-radius:2px;}
+  .header h1{font-size:22px;margin:0;letter-spacing:-0.3px;color:var(--navy-dark);}
+  .sub{color:var(--muted);font-size:13px;margin:0 0 10px 20px;}
+  .scope-note{
+    margin:0 0 24px 20px;font-size:12px;color:var(--accent);
+    background:#FBEFEC;display:inline-block;padding:6px 12px;border-radius:6px;
+  }
+  .scope-note b{font-weight:700;}
+
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+  @media (max-width:760px){.grid{grid-template-columns:1fr;}}
+
+  .card{
+    background:#fff;border:1px solid var(--line);border-radius:10px;
+    padding:22px 24px;box-shadow:0 1px 2px rgba(20,30,50,0.04);
+  }
+  .card h2{
+    font-size:14px;color:var(--navy);margin:0 0 16px 0;
+    display:flex;align-items:center;gap:8px;letter-spacing:0.2px;
+  }
+  .card h2 .dot{width:8px;height:8px;border-radius:50%;background:var(--navy);}
+  .card.claim h2 .dot{background:var(--accent);}
+
+  .field{margin-bottom:14px;}
+  .field label{
+    display:block;font-size:12.5px;color:var(--muted);margin-bottom:5px;
+  }
+  .field .inputrow{display:flex;align-items:center;border:1px solid var(--line);
+    border-radius:7px;overflow:hidden;transition:border-color .15s;}
+  .field .inputrow:focus-within{border-color:var(--input-blue);}
+  .field input{
+    flex:1;border:none;outline:none;padding:9px 10px;font-size:14.5px;
+    color:var(--input-blue);font-weight:600;text-align:right;font-family:inherit;
+    -moz-appearance:textfield;
+  }
+  .field input::-webkit-outer-spin-button,.field input::-webkit-inner-spin-button{
+    -webkit-appearance:none;margin:0;
+  }
+  .field .unit{
+    background:#F7F8FA;color:var(--muted);font-size:12px;padding:9px 10px;
+    border-left:1px solid var(--line);white-space:nowrap;
+  }
+
+  .divider{height:1px;background:var(--line);margin:18px 0;}
+
+  .result-band{
+    grid-column:1/-1;
+    background:linear-gradient(135deg,var(--navy-dark),var(--navy));
+    border-radius:10px;padding:24px 28px;color:#fff;
+    display:grid;grid-template-columns:1.3fr 1fr;gap:24px;align-items:center;
+  }
+  @media (max-width:760px){.result-band{grid-template-columns:1fr;}}
+  .result-band .label{font-size:12.5px;color:#B9C6DE;margin-bottom:6px;}
+  .result-band .big{font-size:30px;font-weight:700;letter-spacing:-0.5px;}
+  .result-band .big .won{font-size:16px;font-weight:500;margin-left:4px;color:#CFDAEC;}
+  .breakdown{font-size:12.5px;color:#CFDAEC;line-height:1.9;border-left:1px solid rgba(255,255,255,0.18);padding-left:20px;}
+  .breakdown span{color:#fff;font-weight:600;}
+
+  .compare{
+    grid-column:1/-1;background:#fff;border:1px solid var(--line);border-radius:10px;
+    padding:20px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px;
+  }
+  .compare .txt{font-size:13.5px;color:var(--text);}
+  .compare .txt b{color:var(--accent);}
+  .compare .metric{
+    background:#FBEFEC;color:var(--accent);font-weight:700;font-size:15px;
+    padding:8px 16px;border-radius:20px;
+  }
+
+  .annual{
+    grid-column:1/-1;background:#fff;border:1px solid var(--line);border-radius:10px;
+    padding:20px 24px;
+  }
+  .annual .field{max-width:260px;}
+  .annual-result{display:flex;gap:32px;margin-top:14px;flex-wrap:wrap;}
+  .annual-result .item .label{font-size:12px;color:var(--muted);margin-bottom:4px;}
+  .annual-result .item .val{font-size:19px;font-weight:700;color:var(--navy-dark);}
+
+  footer{text-align:center;font-size:11px;color:var(--muted);margin-top:24px;}
+
+  .hidden-note{
+    margin-top:20px;background:#FFF8E6;border:1px solid #F0D98C;border-left:4px solid #E0A800;
+    border-radius:8px;padding:16px 18px;
+  }
+  .hidden-note-title{font-size:13px;font-weight:700;color:#8A6300;margin-bottom:10px;}
+  .hidden-note-grid{
+    display:grid;grid-template-columns:repeat(3,1fr);gap:7px 14px;margin-bottom:10px;
+  }
+  @media (max-width:640px){.hidden-note-grid{grid-template-columns:repeat(2,1fr);}}
+  .hidden-note-grid span{
+    font-size:12.5px;color:#5C4300;background:#FFF1CC;border-radius:5px;
+    padding:5px 9px;white-space:nowrap;
+  }
+  .hidden-note-foot{font-size:12px;color:#8A6300;line-height:1.6;}
+  .hidden-note-foot b{color:#8A6300;}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header"><div class="bar"></div><h1>클레임 비용 계산기</h1></div>
+  <p class="sub">이물 클레임 1건 발생 시 예상 손실 금액과 인건비 절감 효과를 비교합니다</p>
+  <p class="scope-note">※ 단순 소비자 클레임이나 거래처 공식 접수 전 품질 이슈는 제외하며, <b>회수·폐기·패널티로 이어지는 중대클레임</b>을 기준으로 합니다.</p>
+
+  <div class="grid">
+    <div class="card claim">
+      <h2><span class="dot"></span>클레임 손실 항목</h2>
+      <div class="field">
+        <label>클레임 패널티 금액 (건당)</label>
+        <div class="inputrow"><input type="number" id="penalty" value="5000000"><span class="unit">원</span></div>
+      </div>
+      <div class="field">
+        <label>1회 납품 물량</label>
+        <div class="inputrow"><input type="number" id="qty" value="10000"><span class="unit">개</span></div>
+      </div>
+      <div class="field">
+        <label>제품 단가</label>
+        <div class="inputrow"><input type="number" id="price" value="3000"><span class="unit">원/개</span></div>
+      </div>
+      <div class="field">
+        <label>운송료</label>
+        <div class="inputrow"><input type="number" id="shipping" value="500000"><span class="unit">원</span></div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="dot"></span>인건비 절감 항목</h2>
+      <div class="field">
+        <label>절감 인원</label>
+        <div class="inputrow"><input type="number" id="headcount" value="1"><span class="unit">명</span></div>
+      </div>
+      <div class="field">
+        <label>1인당 연간 인건비</label>
+        <div class="inputrow"><input type="number" id="salary" value="40000000"><span class="unit">원/년</span></div>
+      </div>
+      <div class="divider"></div>
+      <div class="field">
+        <label>연간 예상 클레임 건수 (선택)</label>
+        <div class="inputrow"><input type="number" id="claimsPerYear" value="3"><span class="unit">건/년</span></div>
+      </div>
+    </div>
+
+    <div class="result-band">
+      <div>
+        <div class="label">클레임 1건당 총 손실 금액</div>
+        <div class="big" id="totalLoss">0<span class="won">원</span></div>
+      </div>
+      <div class="breakdown">
+        패널티&nbsp; <span id="bd-penalty">-</span>원<br>
+        폐기 비용 (물량×단가)&nbsp; <span id="bd-disposal">-</span>원<br>
+        운송료&nbsp; <span id="bd-shipping">-</span>원
+      </div>
+    </div>
+
+    <div class="compare">
+      <div class="txt">인건비 절감액(연 <span id="cmp-saving">-</span>원)은 클레임 <b id="cmp-count">-</b>건 분의 손실과 같습니다</div>
+      <div class="metric" id="cmp-metric">- 건</div>
+    </div>
+
+    <div class="annual">
+      <h2 style="margin-bottom:4px;">연간 관점 비교</h2>
+      <p style="font-size:12px;color:var(--muted);margin:0 0 10px 0;">위 예상 클레임 건수를 기준으로 연간 총 손실을 계산합니다</p>
+      <div class="annual-result">
+        <div class="item"><div class="label">연간 클레임 총 손실</div><div class="val" id="annualClaimLoss">0원</div></div>
+        <div class="item"><div class="label">연간 인건비 절감액</div><div class="val" id="annualSaving">0원</div></div>
+        <div class="item"><div class="label">순효과 (절감 − 손실)</div><div class="val" id="netEffect">0원</div></div>
+      </div>
+    </div>
+
+    <div class="card" style="grid-column:1/-1;">
+      <h2><span class="dot" style="background:#1F7A3D;"></span>장비 도입 비용 &amp; ROI 회수</h2>
+      <div class="field" style="max-width:280px;">
+        <label>장비 도입 비용 (제품 단가)</label>
+        <div class="inputrow"><input type="number" id="equipCost" value="250000000"><span class="unit">원</span></div>
+      </div>
+      <div class="divider"></div>
+      <table style="width:100%;border-collapse:collapse;font-size:13.5px;">
+        <tr style="color:var(--muted);text-align:left;">
+          <th style="padding:6px 0;font-weight:500;">항목</th>
+          <th style="padding:6px 0;font-weight:500;text-align:right;">금액 / 값</th>
+        </tr>
+        <tr style="border-top:1px solid var(--line);">
+          <td style="padding:8px 0;">연간 클레임 방지 효과 (예상 건수 기준)</td>
+          <td style="padding:8px 0;text-align:right;font-weight:600;" id="roi-claimBenefit">0원</td>
+        </tr>
+        <tr style="border-top:1px solid var(--line);">
+          <td style="padding:8px 0;">연간 인건비 절감액</td>
+          <td style="padding:8px 0;text-align:right;font-weight:600;" id="roi-laborBenefit">0원</td>
+        </tr>
+        <tr style="border-top:1px solid var(--line);background:#F7F8FA;">
+          <td style="padding:8px 0;font-weight:700;color:var(--navy-dark);">연간 총 절감 효과</td>
+          <td style="padding:8px 0;text-align:right;font-weight:700;color:var(--navy-dark);" id="roi-totalBenefit">0원</td>
+        </tr>
+        <tr style="border-top:1px solid var(--line);">
+          <td style="padding:8px 0;">월평균 절감 효과</td>
+          <td style="padding:8px 0;text-align:right;font-weight:600;" id="roi-monthlyBenefit">0원</td>
+        </tr>
+      </table>
+      <div style="margin-top:16px;display:flex;gap:24px;flex-wrap:wrap;">
+        <div class="item"><div class="label" style="font-size:12px;color:var(--muted);">ROI 회수 기간</div>
+          <div class="val" style="font-size:22px;font-weight:700;color:#1F7A3D;" id="roi-payback">- 개월</div></div>
+        <div class="item"><div class="label" style="font-size:12px;color:var(--muted);">1년차 순효과 (절감 − 장비비용)</div>
+          <div class="val" style="font-size:22px;font-weight:700;" id="roi-year1net">0원</div></div>
+        <div class="item"><div class="label" style="font-size:12px;color:var(--muted);">3년 누적 순효과</div>
+          <div class="val" style="font-size:22px;font-weight:700;" id="roi-year3net">0원</div></div>
+        <div class="item"><div class="label" style="font-size:12px;color:var(--muted);">5년 누적 순효과</div>
+          <div class="val" style="font-size:22px;font-weight:700;" id="roi-year5net">0원</div></div>
+      </div>
+
+      <div class="hidden-note">
+        <div class="hidden-note-title">⚠ 산정하기 어렵지만 추가로 발생할 수 있는 절감 요인</div>
+        <div class="hidden-note-grid">
+          <span>재생산 비용</span>
+          <span>생산라인 정지 손실</span>
+          <span>할인·보상 납품</span>
+          <span>소비자 보상 비용</span>
+          <span>거래처 현장 감사 대응</span>
+          <span>개선조치 비용</span>
+          <span>보험료·자기부담금 상승</span>
+          <span>폐기 증빙 및 처리 비용</span>
+          <span>기회비용</span>
+        </div>
+        <div class="hidden-note-foot">위 항목들은 금액으로 환산하기 어려워 계산에는 포함하지 않았지만, 실제 클레임 발생 시 추가로 발생하는 비용입니다. 즉, 위 ROI 수치는 <b>보수적으로 낮게 잡힌 값</b>입니다.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>ELROILAB · 내부 검토용 예시 계산기 — 실제 계약 조건에 맞춰 값을 조정하세요</footer>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const won = n => Math.round(n).toLocaleString('ko-KR');
+
+function calc(){
+  const penalty = parseFloat($('penalty').value) || 0;
+  const qty = parseFloat($('qty').value) || 0;
+  const price = parseFloat($('price').value) || 0;
+  const shipping = parseFloat($('shipping').value) || 0;
+  const headcount = parseFloat($('headcount').value) || 0;
+  const salary = parseFloat($('salary').value) || 0;
+  const claimsPerYear = parseFloat($('claimsPerYear').value) || 0;
+
+  const disposal = qty * price;
+  const totalLoss = penalty + disposal + shipping;
+  const annualSaving = headcount * salary;
+  const claimsEquivalent = totalLoss > 0 ? annualSaving / totalLoss : 0;
+  const annualClaimLoss = totalLoss * claimsPerYear;
+  const net = annualSaving - annualClaimLoss;
+
+  $('totalLoss').innerHTML = won(totalLoss) + '<span class="won">원</span>';
+  $('bd-penalty').textContent = won(penalty);
+  $('bd-disposal').textContent = won(disposal);
+  $('bd-shipping').textContent = won(shipping);
+
+  $('cmp-saving').textContent = won(annualSaving);
+  $('cmp-count').textContent = claimsEquivalent.toFixed(1);
+  $('cmp-metric').textContent = claimsEquivalent.toFixed(1) + ' 건';
+
+  $('annualClaimLoss').textContent = won(annualClaimLoss) + '원';
+  $('annualSaving').textContent = won(annualSaving) + '원';
+  $('netEffect').textContent = (net>=0? '+':'') + won(net) + '원';
+  $('netEffect').style.color = net >= 0 ? '#1F7A3D' : '#C0392B';
+
+  // ROI 회수 계산
+  const equipCost = parseFloat($('equipCost').value) || 0;
+  const totalBenefit = annualClaimLoss + annualSaving;
+  const monthlyBenefit = totalBenefit / 12;
+  const paybackMonths = monthlyBenefit > 0 ? equipCost / monthlyBenefit : 0;
+  const year1net = totalBenefit - equipCost;
+  const year3net = totalBenefit*3 - equipCost;
+  const year5net = totalBenefit*5 - equipCost;
+
+  $('roi-claimBenefit').textContent = won(annualClaimLoss) + '원';
+  $('roi-laborBenefit').textContent = won(annualSaving) + '원';
+  $('roi-totalBenefit').textContent = won(totalBenefit) + '원';
+  $('roi-monthlyBenefit').textContent = won(monthlyBenefit) + '원';
+
+  if(paybackMonths > 0 && isFinite(paybackMonths)){
+    const yrs = Math.floor(paybackMonths/12);
+    const mos = Math.round(paybackMonths%12);
+    $('roi-payback').textContent = yrs>0 ? `${yrs}년 ${mos}개월` : `${mos}개월`;
+  } else {
+    $('roi-payback').textContent = '- 개월';
+  }
+  $('roi-year1net').textContent = (year1net>=0?'+':'') + won(year1net) + '원';
+  $('roi-year1net').style.color = year1net>=0 ? '#1F7A3D' : '#C0392B';
+  $('roi-year3net').textContent = (year3net>=0?'+':'') + won(year3net) + '원';
+  $('roi-year3net').style.color = year3net>=0 ? '#1F7A3D' : '#C0392B';
+  $('roi-year5net').textContent = (year5net>=0?'+':'') + won(year5net) + '원';
+  $('roi-year5net').style.color = year5net>=0 ? '#1F7A3D' : '#C0392B';
+}
+
+document.querySelectorAll('input').forEach(el => el.addEventListener('input', calc));
+
+calc();
+</script>
+</body>
+</html>
